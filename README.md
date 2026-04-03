@@ -110,7 +110,9 @@ All methods throw `YallaPayException` or its subclasses (`ApiException`, `Signat
 
 - **Base URL**: Defaults to `https://gateway.yallapaysudan.com/api/v1/gateway`
 - **Timeouts**: 30 seconds by default
-- **Retries**: Not implemented yet (TODO)
+- **Circuit Breaker**: Configured with default settings (failure rate threshold 50%, wait duration 60s)
+- **Retries**: Configured with default settings (max attempts 3, exponential backoff)
+- **Metrics**: Exposed via Micrometer (circuit breaker state, retry attempts, HTTP call metrics)
 
 ## Security
 

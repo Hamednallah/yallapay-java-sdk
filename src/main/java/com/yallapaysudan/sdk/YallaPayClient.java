@@ -12,6 +12,16 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.micrometer.tagged.TaggedCircuitBreakerMetrics;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryRegistry;
+import io.github.resilience4j.micrometer.tagged.TaggedRetryMetrics;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -27,6 +37,9 @@ public class YallaPayClient {
 
     private final String apiKey;
     private final String baseUrl;
+    private final CircuitBreaker circuitBreaker;
+    private final Retry retry;
+    private final MeterRegistry meterRegistry;
     private final OkHttpClient httpClient;
     private final ObjectMapper objectMapper;
 
@@ -41,6 +54,17 @@ public class YallaPayClient {
         this.baseUrl = baseUrl;
         this.objectMapper = new ObjectMapper();
         this.httpClient = httpClient;
+
+        // Initialize resilience components
+        CircuitBreakerRegistry circuitBreakerRegistry = CircuitBreakerRegistry.ofDefaults();
+        this.circuitBreaker = circuitBreakerRegistry.circuitBreaker("yallapay");
+        RetryRegistry retryRegistry = RetryRegistry.ofDefaults();
+        this.retry = retryRegistry.retry("yallapay");
+        this.meterRegistry = new SimpleMeterRegistry();
+
+        // Bind metrics
+        TaggedCircuitBreakerMetrics.ofCircuitBreakerRegistry(circuitBreakerRegistry).bindTo(meterRegistry);
+        TaggedRetryMetrics.ofRetryRegistry(retryRegistry).bindTo(meterRegistry);
     }
 
     /**
@@ -66,6 +90,17 @@ public class YallaPayClient {
         builder.addInterceptor(logging);
 
         this.httpClient = builder.build();
+
+        // Initialize resilience components
+        CircuitBreakerRegistry circuitBreakerRegistry = CircuitBreakerRegistry.ofDefaults();
+        this.circuitBreaker = circuitBreakerRegistry.circuitBreaker("yallapay");
+        RetryRegistry retryRegistry = RetryRegistry.ofDefaults();
+        this.retry = retryRegistry.retry("yallapay");
+        this.meterRegistry = new SimpleMeterRegistry();
+
+        // Bind metrics
+        TaggedCircuitBreakerMetrics.ofCircuitBreakerRegistry(circuitBreakerRegistry).bindTo(meterRegistry);
+        TaggedRetryMetrics.ofRetryRegistry(retryRegistry).bindTo(meterRegistry);
     }
 
     /**
@@ -75,14 +110,19 @@ public class YallaPayClient {
      * @throws YallaPayException on error
      */
     public PaymentLinkResponse createPaymentLink(PaymentLinkRequest request) throws YallaPayException {
-        try {
-            String json = objectMapper.writeValueAsString(request);
-            Request httpRequest = buildPostRequest(GENERATE_PAYMENT_LINK, json);
-            Response response = httpClient.newCall(httpRequest).execute();
-            return handleResponse(response, PaymentLinkResponse.class);
-        } catch (IOException e) {
-            throw new ApiException("Failed to create payment link", e, 0);
-        }
+        Supplier<PaymentLinkResponse> supplier = () -> {
+            try {
+                String json = objectMapper.writeValueAsString(request);
+                Request httpRequest = buildPostRequest(GENERATE_PAYMENT_LINK, json);
+                Response response = httpClient.newCall(httpRequest).execute();
+                return handleResponse(response, PaymentLinkResponse.class);
+            } catch (IOException e) {
+                throw new ApiException("Failed to create payment link", e, 0);
+            }
+        };
+        supplier = Retry.decorateSupplier(retry, supplier);
+        supplier = CircuitBreaker.decorateSupplier(circuitBreaker, supplier);
+        return supplier.get();
     }
 
     /**
@@ -107,38 +147,19 @@ public class YallaPayClient {
      * @throws YallaPayException on error
      */
     public PaymentLinkResponse createSubscriptionLink(PaymentLinkRequest request) throws YallaPayException {
-        // For subscription, add subscriptionConfiguration to the request
-        // Assuming request has a field for it, but in model it's separate.
-        // Wait, in the research, for subscription, the request includes subscriptionConfiguration.
-        // So, need to modify PaymentLinkRequest to include SubscriptionConfiguration? No, in the example, it's in the JSON.
-        // Actually, looking back, the request body for subscription is the same as one-time plus subscriptionConfiguration.
-        // So, perhaps create a SubscriptionLinkRequest that extends PaymentLinkRequest and adds subscriptionConfiguration.
-
-        // For simplicity, assume we modify the JSON.
-        // But to follow, let's create a method that takes both.
-
-        // Actually, the endpoint is different, but request body is similar.
-        // For now, implement as is, assuming request has subscriptionConfiguration if needed.
-
-        // Wait, in the model, PaymentLinkRequest doesn't have subscriptionConfiguration.
-        // For subscription, it's POST to /generateSubscriptionPaymentLink with the same fields plus subscriptionConfiguration.
-
-        // So, need a separate request class or modify.
-
-        // To keep simple, add subscriptionConfiguration to PaymentLinkRequest.
-
-        // Let's add it.
-
-        // For now, implement assuming the request has it.
-
-        try {
-            String json = objectMapper.writeValueAsString(request);
-            Request httpRequest = buildPostRequest(GENERATE_SUBSCRIPTION_LINK, json);
-            Response response = httpClient.newCall(httpRequest).execute();
-            return handleResponse(response, PaymentLinkResponse.class);
-        } catch (IOException e) {
-            throw new ApiException("Failed to create subscription link", e, 0);
-        }
+        Supplier<PaymentLinkResponse> supplier = () -> {
+            try {
+                String json = objectMapper.writeValueAsString(request);
+                Request httpRequest = buildPostRequest(GENERATE_SUBSCRIPTION_LINK, json);
+                Response response = httpClient.newCall(httpRequest).execute();
+                return handleResponse(response, PaymentLinkResponse.class);
+            } catch (IOException e) {
+                throw new ApiException("Failed to create subscription link", e, 0);
+            }
+        };
+        supplier = Retry.decorateSupplier(retry, supplier);
+        supplier = CircuitBreaker.decorateSupplier(circuitBreaker, supplier);
+        return supplier.get();
     }
 
     /**
@@ -164,15 +185,20 @@ public class YallaPayClient {
      * @throws YallaPayException on error
      */
     public PaymentStatusResponse getPaymentStatus(String clientReferenceId, String transactionDate) throws YallaPayException {
-        PaymentStatusRequest request = new PaymentStatusRequest(clientReferenceId, transactionDate);
-        try {
-            String json = objectMapper.writeValueAsString(request);
-            Request httpRequest = buildPostRequest(GET_PAYMENT_STATUS, json);
-            Response response = httpClient.newCall(httpRequest).execute();
-            return handleResponse(response, PaymentStatusResponse.class);
-        } catch (IOException e) {
-            throw new ApiException("Failed to get payment status", e, 0);
-        }
+        Supplier<PaymentStatusResponse> supplier = () -> {
+            PaymentStatusRequest request = new PaymentStatusRequest(clientReferenceId, transactionDate);
+            try {
+                String json = objectMapper.writeValueAsString(request);
+                Request httpRequest = buildPostRequest(GET_PAYMENT_STATUS, json);
+                Response response = httpClient.newCall(httpRequest).execute();
+                return handleResponse(response, PaymentStatusResponse.class);
+            } catch (IOException e) {
+                throw new ApiException("Failed to get payment status", e, 0);
+            }
+        };
+        supplier = Retry.decorateSupplier(retry, supplier);
+        supplier = CircuitBreaker.decorateSupplier(circuitBreaker, supplier);
+        return supplier.get();
     }
 
     /**

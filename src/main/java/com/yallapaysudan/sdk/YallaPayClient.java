@@ -31,11 +31,16 @@ public class YallaPayClient {
     private final ObjectMapper objectMapper;
 
     /**
-     * Constructor with default settings.
-     * @param apiKey YallaPay API key
+     * Constructor with custom HTTP client (for testing).
+     * @param apiKey API key
+     * @param baseUrl Base URL
+     * @param httpClient HTTP client instance
      */
-    public YallaPayClient(String apiKey) {
-        this(apiKey, BASE_URL, 30, TimeUnit.SECONDS);
+    public YallaPayClient(String apiKey, String baseUrl, OkHttpClient httpClient) {
+        this.apiKey = apiKey;
+        this.baseUrl = baseUrl;
+        this.objectMapper = new ObjectMapper();
+        this.httpClient = httpClient;
     }
 
     /**

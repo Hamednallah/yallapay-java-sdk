@@ -112,13 +112,44 @@ All methods throw `YallaPayException` or its subclasses (`ApiException`, `Signat
 - **Timeouts**: 30 seconds by default
 - **Circuit Breaker**: Configured with default settings (failure rate threshold 50%, wait duration 60s)
 - **Retries**: Configured with default settings (max attempts 3, exponential backoff)
-- **Metrics**: Exposed via Micrometer (circuit breaker state, retry attempts, HTTP call metrics)
+- **Rate Limiting**: Configured with default settings (10 requests per second)
+- **Metrics**: Exposed via Micrometer (circuit breaker state, retry attempts, rate limiter metrics, HTTP call metrics)
 
 ## Security
 
 - Store API keys securely, never in code.
 - Verify webhook signatures to prevent tampering.
 - Use HTTPS for all communications.
+
+## Troubleshooting
+
+### Common Issues
+
+**Circuit Breaker Open**: If the API is down, requests will fail fast. Check circuit breaker metrics or logs for state.
+
+**Retries Exhausted**: After 3 failed attempts, an exception is thrown. Check network connectivity and API status.
+
+**Invalid Signature**: Webhook verification fails. Ensure the secret matches the one configured in YallaPay dashboard.
+
+**Timeout Errors**: Increase timeout in constructor or check API response times.
+
+### Logging
+
+Enable debug logging to see detailed operation logs:
+
+```java
+// Set log level to DEBUG in logback.xml or equivalent
+logger.debug("Detailed logs enabled");
+```
+
+### Metrics
+
+Access metrics via Micrometer registry:
+
+```java
+MeterRegistry registry = client.getMeterRegistry(); // If exposed
+// Or integrate with your monitoring system
+```
 
 ## License
 

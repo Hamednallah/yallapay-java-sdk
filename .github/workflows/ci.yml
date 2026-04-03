@@ -29,8 +29,20 @@ jobs:
     - name: Compile
       run: mvn clean compile
 
-    - name: Run tests
-      run: mvn test
+    - name: Run tests with coverage
+      run: mvn test jacoco:report
+
+    - name: Static Analysis - Checkstyle
+      run: mvn checkstyle:check
+
+    - name: Static Analysis - PMD
+      run: mvn pmd:check
+
+    - name: Static Analysis - SpotBugs
+      run: mvn spotbugs:check
+
+    - name: OWASP Dependency Check
+      run: mvn org.owasp:dependency-check-maven:check
 
     - name: Generate Javadoc
       run: mvn javadoc:javadoc

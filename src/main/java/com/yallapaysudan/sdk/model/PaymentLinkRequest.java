@@ -89,10 +89,23 @@ public class PaymentLinkRequest {
     }
 
     public SubscriptionConfiguration getSubscriptionConfiguration() {
-        return subscriptionConfiguration;
+        if (subscriptionConfiguration == null) {
+            return null;
+        }
+        return new SubscriptionConfiguration(
+                subscriptionConfiguration.getInterval(),
+                subscriptionConfiguration.getIntervalCycle(),
+                subscriptionConfiguration.getTotalCycles());
     }
 
     public void setSubscriptionConfiguration(SubscriptionConfiguration subscriptionConfiguration) {
-        this.subscriptionConfiguration = subscriptionConfiguration;
+        if (subscriptionConfiguration == null) {
+            this.subscriptionConfiguration = null;
+            return;
+        }
+        this.subscriptionConfiguration = new SubscriptionConfiguration(
+                subscriptionConfiguration.getInterval(),
+                subscriptionConfiguration.getIntervalCycle(),
+                subscriptionConfiguration.getTotalCycles());
     }
 }

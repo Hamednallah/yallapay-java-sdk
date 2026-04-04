@@ -36,7 +36,6 @@ import org.slf4j.LoggerFactory;
  */
 public class YallaPayClient {
 
-    private static final String BASE_URL = "https://gateway.yallapaysudan.com/api/v1/gateway";
     private static final String GENERATE_PAYMENT_LINK = "/generatePaymentLink";
     private static final String GENERATE_SUBSCRIPTION_LINK = "/generateSubscriptionPaymentLink";
     private static final String GET_PAYMENT_STATUS = "/getPaymentStatus";
@@ -62,7 +61,7 @@ public class YallaPayClient {
         this.apiKey = apiKey;
         this.baseUrl = baseUrl;
         this.objectMapper = new ObjectMapper();
-        this.httpClient = httpClient;
+        this.httpClient = httpClient.newBuilder().build();
 
         // Initialize resilience components
         CircuitBreakerRegistry circuitBreakerRegistry = CircuitBreakerRegistry.ofDefaults();
@@ -95,7 +94,7 @@ public class YallaPayClient {
                 .connectTimeout(timeout, timeUnit)
                 .readTimeout(timeout, timeUnit)
                 .writeTimeout(timeout, timeUnit)
-                .connectionPool(new okhttp3.ConnectionPool(10, 5, TimeUnit.MINUTES));
+                .connectionPool(new ConnectionPool(10, 5, TimeUnit.MINUTES));
 
         // Add logging interceptor for debugging (optional)
         HttpLoggingInterceptor logging = new HttpLoggingInterceptor();
@@ -264,7 +263,7 @@ public class YallaPayClient {
             hmac.init(keySpec);
             byte[] computed = hmac.doFinal(body);
             String expected = bytesToHex(computed);
-            if (!MessageDigest.isEqual(expected.getBytes(), signature.getBytes())) {
+            if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), signature.getBytes(StandardCharsets.UTF_8))) {
                 logger.warn("Webhook signature verification failed");
                 throw new SignatureException("Invalid webhook signature");
             }
@@ -291,7 +290,12 @@ public class YallaPayClient {
                 logger.warn("HTTP error response: {} {}", response.code(), response.message());
                 throw new ApiException("HTTP error: " + response.code() + " " + response.message(), response.code());
             }
-            String body = response.body().string();
+            ResponseBody responseBody = response.body();
+            if (responseBody == null) {
+                logger.error("Empty response body received from API");
+                throw new ApiException("Empty response body", response.code());
+            }
+            String body = responseBody.string();
             T result = objectMapper.readValue(body, clazz);
             // Check responseCode if applicable
             if (result instanceof PaymentLinkResponse) {

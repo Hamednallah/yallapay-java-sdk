@@ -44,8 +44,8 @@
         <mockito.version>5.5.0</mockito.version>
         <okhttp.version>4.12.0</okhttp.version>
         <jackson.version>2.15.2</jackson.version>
-        <resilience4j.version>2.2.0</resilience4j.version>
-        <micrometer.version>1.12.0</micrometer.version>
+        <resilience4j.version>2.0.2</resilience4j.version>
+        <micrometer.version>1.10.0</micrometer.version>
     </properties>
 
     <dependencies>
@@ -69,7 +69,7 @@
             <version>${jackson.version}</version>
         </dependency>
 
-        <!-- Resilience4j for circuit breaker and retry -->
+        <!-- Resilience4j for circuit breaker, retry, and rate limiting -->
         <dependency>
             <groupId>io.github.resilience4j</groupId>
             <artifactId>resilience4j-circuitbreaker</artifactId>
@@ -78,6 +78,11 @@
         <dependency>
             <groupId>io.github.resilience4j</groupId>
             <artifactId>resilience4j-retry</artifactId>
+            <version>${resilience4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-ratelimiter</artifactId>
             <version>${resilience4j.version}</version>
         </dependency>
         <dependency>

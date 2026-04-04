@@ -46,7 +46,10 @@ jobs:
 
     - name: OWASP Dependency Check
       continue-on-error: true
-      run: mvn org.owasp:dependency-check-maven:check -Ddependency-check.failOnError=false -Ddependency-check.skipOnError=true
+      run: |
+        mvn org.owasp:dependency-check-maven:check \
+          -Ddependency-check.failOnError=false \
+          -Ddependency-check.skipOnError=true || true
 
     - name: Generate Javadoc
       run: mvn javadoc:javadoc

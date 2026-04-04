@@ -11,7 +11,7 @@
 
     <name>YallaPay SDK</name>
     <description>Java SDK for integrating with YallaPay Sudan payment gateway</description>
-    <url>https://github.com/yallapaysudan/yallapay-sdk</url>
+    <url>https://github.com/Hamednallah/yallapay-java-sdk</url>
 
     <licenses>
         <license>
@@ -31,9 +31,9 @@
     </developers>
 
     <scm>
-        <connection>scm:git:git://github.com/yallapaysudan/yallapay-sdk.git</connection>
-        <developerConnection>scm:git:ssh://github.com/yallapaysudan/yallapay-sdk.git</developerConnection>
-        <url>https://github.com/yallapaysudan/yallapay-sdk</url>
+        <connection>scm:git:git://github.com/Hamednallah/yallapay-java-sdk.git</connection>
+        <developerConnection>scm:git:ssh://github.com/Hamednallah/yallapay-java-sdk.git</developerConnection>
+        <url>https://github.com/Hamednallah/yallapay-java-sdk</url>
     </scm>
 
     <properties>
@@ -290,14 +290,16 @@
     </build>
 
     <distributionManagement>
-        <snapshotRepository>
-            <id>ossrh</id>
-            <url>https://oss.sonatype.org/content/repositories/snapshots</url>
-        </snapshotRepository>
         <repository>
-            <id>ossrh</id>
-            <url>https://oss.sonatype.org/service/local/staging/deploy/maven2/</url>
+            <id>github</id>
+            <name>GitHub Hamednallah Apache Maven Packages</name>
+            <url>https://maven.pkg.github.com/Hamednallah/yallapay-java-sdk</url>
         </repository>
+        <snapshotRepository>
+            <id>github</id>
+            <name>GitHub Hamednallah Apache Maven Packages</name>
+            <url>https://maven.pkg.github.com/Hamednallah/yallapay-java-sdk</url>
+        </snapshotRepository>
     </distributionManagement>
 
     <reporting>

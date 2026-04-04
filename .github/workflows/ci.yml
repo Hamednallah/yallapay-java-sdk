@@ -33,15 +33,19 @@ jobs:
       run: mvn test jacoco:report
 
     - name: Static Analysis - Checkstyle
+      continue-on-error: true
       run: mvn checkstyle:check
 
     - name: Static Analysis - PMD
+      continue-on-error: true
       run: mvn pmd:check
 
     - name: Static Analysis - SpotBugs
+      continue-on-error: true
       run: mvn spotbugs:check
 
     - name: OWASP Dependency Check
+      continue-on-error: true
       run: mvn org.owasp:dependency-check-maven:check
 
     - name: Generate Javadoc

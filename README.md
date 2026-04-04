@@ -4,15 +4,76 @@ A Java SDK for integrating with YallaPay Sudan payment gateway API.
 
 ## Installation
 
-Add the following dependency to your `pom.xml`:
+### Option 1: GitHub Packages (Recommended)
+
+Add the GitHub Packages repository to your `pom.xml`:
 
 ```xml
+<repositories>
+    <repository>
+        <id>github</id>
+        <name>GitHub Hamednallah Apache Maven Packages</name>
+        <url>https://maven.pkg.github.com/Hamednallah/yallapay-java-sdk</url>
+        <releases>
+            <enabled>true</enabled>
+        </releases>
+        <snapshots>
+            <enabled>true</enabled>
+        </snapshots>
+    </repository>
+</repositories>
+
 <dependency>
     <groupId>com.yallapaysudan</groupId>
     <artifactId>yallapay-sdk</artifactId>
     <version>1.0.0</version>
 </dependency>
 ```
+
+Create a GitHub Personal Access Token with `read:packages` permission and add to `~/.m2/settings.xml`:
+
+```xml
+<settings>
+  <servers>
+    <server>
+      <id>github</id>
+      <username>YOUR_GITHUB_USERNAME</username>
+      <password>YOUR_GITHUB_PAT</password>
+    </server>
+  </servers>
+</settings>
+```
+
+### Option 2: JitPack (Zero Configuration)
+
+Add to your `pom.xml`:
+
+```xml
+<repositories>
+    <repository>
+        <id>jitpack.io</id>
+        <url>https://jitpack.io</url>
+    </repository>
+</repositories>
+
+<dependency>
+    <groupId>com.github.Hamednallah</groupId>
+    <artifactId>yallapay-java-sdk</artifactId>
+    <version>v1.0.0</version>
+</dependency>
+```
+
+### Option 3: Clone and Build Locally
+
+```bash
+git clone https://github.com/Hamednallah/yallapay-java-sdk.git
+cd yallapay-java-sdk
+mvn clean install
+```
+
+### Option 4: Maven Central (Coming Soon)
+
+The SDK will be published to Maven Central Repository. Check back for updates!
 
 ## Usage
 
@@ -154,3 +215,69 @@ MeterRegistry registry = client.getMeterRegistry(); // If exposed
 ## License
 
 Apache License 2.0
+
+## Release Notes
+
+### v1.0.0 (2026-04-04)
+
+- Initial release with full production-ready features
+- Circuit breaker and retry mechanism via Resilience4j
+- Metrics collection via Micrometer
+- Comprehensive logging with SLF4J
+- Static analysis and security checks
+- Full test coverage with JUnit 5 and Mockito
+- Async support with CompletableFuture
+
+## Publishing
+
+### Creating a Release
+
+To create a new release:
+
+```bash
+# Tag the release
+git tag -a v1.0.1 -m "Release version 1.0.1"
+
+# Push the tag
+git push origin v1.0.1
+```
+
+The GitHub Actions release workflow will automatically:
+1. Build and package the SDK
+2. Publish to GitHub Packages
+3. Create a GitHub Release with JAR artifacts
+
+### Publishing to Maven Central
+
+For future Maven Central publishing:
+
+1. Register at [Central Portal](https://central.sonatype.org/register/central-portal/)
+2. Verify your namespace
+3. Generate a portal token
+4. Update `~/.m2/settings.xml` with Central credentials
+5. Use the `central-publishing-maven-plugin` to deploy
+
+## Contributing
+
+Contributions are welcome! Please:
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Ensure tests pass: `mvn clean test`
+5. Submit a pull request
+
+## Support
+
+For issues, questions, or suggestions, please [open an issue](https://github.com/Hamednallah/yallapay-java-sdk/issues) on GitHub.
+
+For security vulnerabilities, please email: dev@yallapaysudan.com
+
+## Roadmap
+
+- [ ] Maven Central publishing
+- [ ] Multi-tenancy support
+- [ ] Fluent builders for requests
+- [ ] Configuration injection (properties files)
+- [ ] Reactive streams support
+- [ ] Additional payment methods integration

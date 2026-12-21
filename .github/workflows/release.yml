@@ -30,23 +30,14 @@ jobs:
         restore-keys: ${{ runner.os }}-m2
 
     - name: Build and Package
-      run: mvn clean package -DskipTests
+      run: mvn clean package
 
     - name: Publish to GitHub Packages
-      run: mvn deploy -DskipTests -Dcheckstyle.skip=true -Dpmd.skip=true -DspotBugsXmlOutput=false
+      run: mvn deploy -Dcheckstyle.skip=true -Dpmd.skip=true -Dspotbugs.skip=true -Ddependency-check.skip=true
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Get Artifact Version
-      id: version
-      run: echo "VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)" >> $GITHUB_OUTPUT
-
-    - name: Upload Release Assets
-      uses: softprops/action-gh-release@v1
-      with:
-        files: |
-          target/yallapay-sdk-*.jar
-          target/yallapay-sdk-*-sources.jar
-          target/yallapay-sdk-*-javadoc.jar
+    - name: Create GitHub release
+      run: gh release create "$GITHUB_REF_NAME" target/yallapay-sdk-*.jar --generate-notes
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

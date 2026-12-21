@@ -4,6 +4,9 @@
 # Log file
 *.log
 
+# Local credentials
+.env
+
 # BlueJ files
 *.ctxt
 

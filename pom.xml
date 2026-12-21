@@ -6,7 +6,7 @@
 
     <groupId>com.yallapaysudan</groupId>
     <artifactId>yallapay-sdk</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
     <packaging>jar</packaging>
 
     <name>YallaPay SDK</name>
@@ -41,9 +41,8 @@
         <maven.compiler.target>11</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.10.0</junit.version>
-        <mockito.version>5.5.0</mockito.version>
         <okhttp.version>4.12.0</okhttp.version>
-        <jackson.version>2.15.2</jackson.version>
+        <jackson.version>2.18.13</jackson.version>
         <resilience4j.version>1.7.1</resilience4j.version>
         <micrometer.version>1.9.17</micrometer.version>
     </properties>
@@ -53,12 +52,6 @@
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
             <artifactId>okhttp</artifactId>
-            <version>${okhttp.version}</version>
-        </dependency>
-
-        <dependency>
-            <groupId>com.squareup.okhttp3</groupId>
-            <artifactId>logging-interceptor</artifactId>
             <version>${okhttp.version}</version>
         </dependency>
 
@@ -108,6 +101,7 @@
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
             <version>1.4.11</version>
+            <scope>test</scope>
         </dependency>
 
         <!-- Test dependencies -->
@@ -115,18 +109,6 @@
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <version>${junit.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-core</artifactId>
-            <version>${mockito.version}</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.mockito</groupId>
-            <artifactId>mockito-junit-jupiter</artifactId>
-            <version>${mockito.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>

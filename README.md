@@ -26,7 +26,7 @@ Add the GitHub Packages repository to your `pom.xml`:
 <dependency>
     <groupId>com.yallapaysudan</groupId>
     <artifactId>yallapay-sdk</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 </dependency>
 ```
 
@@ -44,7 +44,7 @@ Create a GitHub Personal Access Token with `read:packages` permission and add to
 </settings>
 ```
 
-### Option 2: JitPack (Zero Configuration)
+### Option 2: JitPack
 
 Add to your `pom.xml`:
 
@@ -59,7 +59,7 @@ Add to your `pom.xml`:
 <dependency>
     <groupId>com.github.Hamednallah</groupId>
     <artifactId>yallapay-java-sdk</artifactId>
-    <version>v1.0.0</version>
+    <version>v1.0.1</version>
 </dependency>
 ```
 
@@ -71,10 +71,6 @@ cd yallapay-java-sdk
 mvn clean install
 ```
 
-### Option 4: Maven Central (Coming Soon)
-
-The SDK will be published to Maven Central Repository. Check back for updates!
-
 ## Usage
 
 ### Initialize the Client
@@ -82,8 +78,10 @@ The SDK will be published to Maven Central Repository. Check back for updates!
 ```java
 import com.yallapaysudan.sdk.YallaPayClient;
 
-YallaPayClient client = new YallaPayClient("your_api_key_here");
+YallaPayClient client = new YallaPayClient(System.getenv("YALLAPAY_API_KEY"));
 ```
+
+For another base URL or timeout, use `new YallaPayClient(apiKey, baseUrl, 10, TimeUnit.SECONDS)`.
 
 ### Create a Payment Link
 
@@ -102,6 +100,9 @@ PaymentLinkRequest request = new PaymentLinkRequest(
 PaymentLinkResponse response = client.createPaymentLink(request);
 System.out.println("Payment URL: " + response.getPaymentUrl());
 ```
+
+A create call is sent **once** and never retried. After a timeout, a lost connection or a 5xx the link may already
+exist, so look the order up (`getPaymentStatus` or the YallaPay dashboard) before creating another.
 
 ### Create a Subscription Link
 
@@ -165,97 +166,51 @@ client.createPaymentLinkAsync(request)
 
 ## Error Handling
 
-All methods throw `YallaPayException` or its subclasses (`ApiException`, `SignatureException`) on errors.
+| Exception | When |
+|---|---|
+| `ApiException` | The gateway rejected the call, answered with an error code, or could not be reached (`getHttpStatusCode()` is 0) |
+| `SignatureException` | A webhook has a wrong or missing signature |
+| `CallNotPermittedException` (Resilience4j) | The circuit breaker is open |
+| `RequestNotPermitted` (Resilience4j) | No free slot under the rate limit within 5 seconds |
+
+The first two extend `YallaPayException`. All are unchecked. Async calls complete exceptionally with the same causes and run on
+the common `ForkJoinPool`.
 
 ## Configuration
 
-- **Base URL**: Defaults to `https://gateway.yallapaysudan.com/api/v1/gateway`
-- **Timeouts**: 30 seconds by default
-- **Circuit Breaker**: Configured with default settings (failure rate threshold 50%, wait duration 60s)
-- **Retries**: Configured with default settings (max attempts 3, exponential backoff)
-- **Rate Limiting**: Configured with default settings (10 requests per second)
-- **Metrics**: Exposed via Micrometer (circuit breaker state, retry attempts, rate limiter metrics, HTTP call metrics)
+| Setting | Value |
+|---|---|
+| Base URL | `https://gateway.yallapaysudan.com/api/v1/gateway` |
+| Timeout | 30 seconds |
+| Retry | `getPaymentStatus` only: up to 3 attempts, exponential backoff with jitter from 500 ms, on network errors, 429 and 5xx |
+| Circuit breaker | Opens for 60 seconds when half of the last 100 calls failed. Rejected requests (4xx except 429) are not failures |
+| Redirects | Not followed |
+| Rate limit | 10 calls per second |
+
+`client.getMeterRegistry()` returns the Micrometer registry with the circuit breaker, retry and rate limiter metrics.
 
 ## Security
 
-- Store API keys securely, never in code.
-- Verify webhook signatures to prevent tampering.
-- Use HTTPS for all communications.
-
-## Troubleshooting
-
-### Common Issues
-
-**Circuit Breaker Open**: If the API is down, requests will fail fast. Check circuit breaker metrics or logs for state.
-
-**Retries Exhausted**: After 3 failed attempts, an exception is thrown. Check network connectivity and API status.
-
-**Invalid Signature**: Webhook verification fails. Ensure the secret matches the one configured in YallaPay dashboard.
-
-**Timeout Errors**: Increase timeout in constructor or check API response times.
-
-### Logging
-
-Enable debug logging to see detailed operation logs:
-
-```java
-// Set log level to DEBUG in logback.xml or equivalent
-logger.debug("Detailed logs enabled");
-```
-
-### Metrics
-
-Access metrics via Micrometer registry:
-
-```java
-MeterRegistry registry = client.getMeterRegistry(); // If exposed
-// Or integrate with your monitoring system
-```
+- The SDK never logs the API key, request bodies or payment URLs. If you pass your own `OkHttpClient`, keep header and
+  body logging off.
+- Verify every webhook with `verifyWebhook` on the raw request bytes, before parsing them.
+- Keep the API key in an environment variable or a secret manager.
 
 ## License
 
 Apache License 2.0
 
-## Release Notes
+## Releasing
 
-### v1.0.0 (2026-04-04)
-
-- Initial release with full production-ready features
-- Circuit breaker and retry mechanism via Resilience4j
-- Metrics collection via Micrometer
-- Comprehensive logging with SLF4J
-- Static analysis and security checks
-- Full test coverage with JUnit 5 and Mockito
-- Async support with CompletableFuture
-
-## Publishing
-
-### Creating a Release
-
-To create a new release:
+Set the version in `pom.xml`, then push a matching tag. The release workflow runs the tests, publishes to GitHub Packages
+and attaches the JARs to a GitHub release.
 
 ```bash
-# Tag the release
-git tag -a v1.0.1 -m "Release version 1.0.1"
-
-# Push the tag
+git tag -a v1.0.1 -m "Release 1.0.1"
 git push origin v1.0.1
 ```
 
-The GitHub Actions release workflow will automatically:
-1. Build and package the SDK
-2. Publish to GitHub Packages
-3. Create a GitHub Release with JAR artifacts
-
-### Publishing to Maven Central
-
-For future Maven Central publishing:
-
-1. Register at [Central Portal](https://central.sonatype.org/register/central-portal/)
-2. Verify your namespace
-3. Generate a portal token
-4. Update `~/.m2/settings.xml` with Central credentials
-5. Use the `central-publishing-maven-plugin` to deploy
+Changes per version are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
@@ -272,12 +227,3 @@ Contributions are welcome! Please:
 For issues, questions, or suggestions, please [open an issue](https://github.com/Hamednallah/yallapay-java-sdk/issues) on GitHub.
 
 For security vulnerabilities, please email: dev@yallapaysudan.com
-
-## Roadmap
-
-- [ ] Maven Central publishing
-- [ ] Multi-tenancy support
-- [ ] Fluent builders for requests
-- [ ] Configuration injection (properties files)
-- [ ] Reactive streams support
-- [ ] Additional payment methods integration

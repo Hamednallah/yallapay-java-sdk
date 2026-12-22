@@ -19,10 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A connection lost while reading the answer is reported as a network failure (status 0).
 - The rate limit is 10 calls per second, as documented. It had no effect before.
 - New fields in a gateway response no longer fail the call.
+- Unset fields are left out of requests, so an unset redirect URL falls back to the dashboard value.
 - Async calls fail with the SDK exception as the direct cause, without an extra `RuntimeException`.
 - The release workflow runs the tests and can publish.
 
 ### Added
+- `verifyWebhook(body, signature, timestamp, secret)` checks the `YallaPay-TimeStamp` header against a 5 minute window, as YallaPay's documentation recommends.
 - `YallaPayClient(String apiKey)`, which the README already described.
 - `getMeterRegistry()`.
 

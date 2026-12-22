@@ -146,6 +146,7 @@ try {
     boolean valid = YallaPayClient.verifyWebhook(
         requestBodyBytes,
         request.getHeader("YallaPay-Signature"),
+        request.getHeader("YallaPay-TimeStamp"),
         "your_webhook_secret"
     );
     if (valid) {
@@ -155,6 +156,16 @@ try {
     // Invalid signature
 }
 ```
+
+The four-argument `verifyWebhook` also rejects a `YallaPay-TimeStamp` older or newer than 5 minutes, as YallaPay
+recommends. YallaPay retries a webhook until your endpoint answers 2xx, for up to 24 hours, so the same event can arrive
+more than once: process it idempotently, keyed on `clientReferenceId`.
+
+## Gateway rules
+
+From [YallaPay's documentation](https://yallapaysudan.com/en/docs/web-checkout): amounts are whole SDG, at least 1,000.
+`description` is required. Leave a redirect URL unset to use the one in your dashboard. YallaPay issues separate test
+and live credentials; the SDK does not document a test base URL because YallaPay does not publish one.
 
 ## Async Operations
 

@@ -1,5 +1,6 @@
 package com.yallapaysudan.sdk;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -50,6 +51,7 @@ public class YallaPayClient {
     private static final int MAX_ATTEMPTS = 3;
     private static final long FIRST_RETRY_MILLIS = 500;
     private static final int CALLS_PER_SECOND = 10;
+    private static final long WEBHOOK_MAX_AGE_MILLIS = TimeUnit.MINUTES.toMillis(5);
 
     private static final String GENERATE_PAYMENT_LINK = "/generatePaymentLink";
     private static final String GENERATE_SUBSCRIPTION_LINK = "/generateSubscriptionPaymentLink";
@@ -102,7 +104,9 @@ public class YallaPayClient {
         this.baseUrl = baseUrl;
         // Parse errors quote the response, which holds the payment URL, unless the source is left out.
         this.objectMapper = new ObjectMapper().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-                .disable(JsonParser.Feature.INCLUDE_SOURCE_IN_LOCATION);
+                .disable(JsonParser.Feature.INCLUDE_SOURCE_IN_LOCATION)
+                // An unset redirect URL must be left out so the gateway uses the dashboard default.
+                .setSerializationInclusion(JsonInclude.Include.NON_NULL);
         // A redirect would send the payment data to another address.
         this.httpClient = httpClient.newBuilder().followRedirects(false).followSslRedirects(false).build();
 
@@ -233,6 +237,35 @@ public class YallaPayClient {
             logger.error("Failed to verify webhook signature: {}", e.getMessage());
             throw new SignatureException("Failed to verify signature", e);
         }
+    }
+
+    /**
+     * Verifies a webhook: the signature, then the YallaPay-TimeStamp header against a 5 minute window, as YallaPay
+     * recommends against replayed requests. The timestamp is not part of the signature.
+     * @param body Raw request body bytes
+     * @param signature YallaPay-Signature header
+     * @param timestamp YallaPay-TimeStamp header, in milliseconds or seconds since the epoch
+     * @param secret Webhook secret
+     * @return true if valid
+     * @throws SignatureException if the signature is wrong or the timestamp is missing or outside the window
+     */
+    public static boolean verifyWebhook(byte[] body, String signature, String timestamp, String secret)
+            throws SignatureException {
+        return verifyWebhook(body, signature, timestamp, secret, System.currentTimeMillis());
+    }
+
+    static boolean verifyWebhook(byte[] body, String signature, String timestamp, String secret, long nowMillis) {
+        verifyWebhook(body, signature, secret);
+        if (timestamp == null || !timestamp.trim().matches("\\d{1,15}")) {
+            throw new SignatureException("Webhook timestamp is missing or not a number");
+        }
+        long sent = Long.parseLong(timestamp.trim());
+        // shortcut: the docs do not give the unit; ten digits or fewer is read as seconds.
+        long sentMillis = timestamp.trim().length() <= 10 ? sent * 1000 : sent;
+        if (Math.abs(nowMillis - sentMillis) > WEBHOOK_MAX_AGE_MILLIS) {
+            throw new SignatureException("Webhook timestamp is outside the 5 minute window");
+        }
+        return true;
     }
 
     private <T> T call(String endpoint, Object payload, Class<T> responseType, boolean safeToRepeat) {

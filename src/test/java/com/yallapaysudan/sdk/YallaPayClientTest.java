@@ -280,6 +280,43 @@ class YallaPayClientTest {
         assertTrue(YallaPayClient.verifyWebhook(BODY, SIGNATURE.toUpperCase(Locale.ROOT), SECRET));
     }
 
+    private static final long NOW = 1_766_390_400_000L;
+
+    @Test
+    void webhookWithAFreshTimestampIsAccepted() {
+        assertTrue(YallaPayClient.verifyWebhook(BODY, SIGNATURE, String.valueOf(NOW - 60_000), SECRET, NOW));
+        assertTrue(YallaPayClient.verifyWebhook(BODY, SIGNATURE, String.valueOf(NOW / 1000 - 60), SECRET, NOW));
+    }
+
+    @Test
+    void webhookOlderThanFiveMinutesIsRejected() {
+        String sixMinutesAgo = String.valueOf(NOW - 360_000);
+
+        assertThrows(SignatureException.class,
+                () -> YallaPayClient.verifyWebhook(BODY, SIGNATURE, sixMinutesAgo, SECRET, NOW));
+    }
+
+    @Test
+    void webhookWithoutATimestampIsRejected() {
+        assertThrows(SignatureException.class, () -> YallaPayClient.verifyWebhook(BODY, SIGNATURE, null, SECRET, NOW));
+        assertThrows(SignatureException.class,
+                () -> YallaPayClient.verifyWebhook(BODY, SIGNATURE, "yesterday", SECRET, NOW));
+    }
+
+    @Test
+    void unsetRedirectUrlsAreLeftOutOfTheRequest() {
+        GATEWAY.stubFor(post(LINK).willReturn(okJson(LINK_CREATED)));
+        PaymentLinkRequest request = new PaymentLinkRequest();
+        request.setAmount(1500);
+        request.setClientReferenceId("order_123");
+        request.setDescription("Test Payment");
+
+        client.createPaymentLink(request);
+
+        GATEWAY.verify(postRequestedFor(urlEqualTo(LINK)).withRequestBody(
+                com.github.tomakehurst.wiremock.client.WireMock.notMatching(".*(RedirectUrl|subscriptionConfiguration).*")));
+    }
+
     @Test
     void webhookWithATamperedBodyIsRejected() {
         byte[] tampered = "what do ya want for something?".getBytes(StandardCharsets.UTF_8);

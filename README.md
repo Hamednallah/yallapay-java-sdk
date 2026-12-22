@@ -1,6 +1,7 @@
 # YallaPay SDK for Java
 
-A Java SDK for integrating with YallaPay Sudan payment gateway API.
+An unofficial, community-maintained Java SDK for the YallaPay Sudan payment gateway API. It is not made or supported
+by YallaPay; for account, API key and payment questions, contact YallaPay.
 
 ## Installation
 
@@ -226,4 +227,5 @@ Contributions are welcome! Please:
 
 For issues, questions, or suggestions, please [open an issue](https://github.com/Hamednallah/yallapay-java-sdk/issues) on GitHub.
 
-For security vulnerabilities, please email: dev@yallapaysudan.com
+Report a security problem in this SDK privately through
+[GitHub security advisories](https://github.com/Hamednallah/yallapay-java-sdk/security/advisories/new), not in a public issue.

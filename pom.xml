@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>YallaPay SDK</name>
-    <description>Java SDK for integrating with YallaPay Sudan payment gateway</description>
+    <description>Unofficial community Java SDK for the YallaPay Sudan payment gateway</description>
     <url>https://github.com/Hamednallah/yallapay-java-sdk</url>
 
     <licenses>
@@ -23,10 +23,8 @@
 
     <developers>
         <developer>
-            <name>YallaPay Team</name>
-            <email>dev@yallapaysudan.com</email>
-            <organization>YallaPay Sudan</organization>
-            <organizationUrl>https://yallapaysudan.com</organizationUrl>
+            <name>Ahmed Abdelhafiz</name>
+            <url>https://github.com/Hamednallah</url>
         </developer>
     </developers>
 
